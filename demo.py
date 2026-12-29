@@ -20,7 +20,7 @@ def predict(tenure, monthly, total, contract):
         result = response.json()
         return f"Churn: {result['prediction']} ({result['churn_probability']:.1%})"
     except requests.RequestException:
-        return "Prediction unavailable. Check the input and API connection."
+        return "Prediction unavailables. Check the input and API connection."
 
 
 demo = gr.Interface(
