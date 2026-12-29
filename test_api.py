@@ -32,7 +32,19 @@ def test_predict_and_batch(client):
     assert single.status_code == 200
     batch = client.post("/batch_predict", json={"items": [EXAMPLE, missing]})
     assert batch.status_code == 200
-    assert batch.json() == {"predictions": [prediction, single.json()]}
+    batch_body = batch.json()
+    assert set(batch_body) == {"predictions"}
+    results = batch_body["predictions"]
+    assert len(results) == 2
+
+    for actual, expected in zip(results, [prediction, single.json()]):
+        assert set(actual) == {"prediction", "churn_probability"}
+        assert actual["prediction"] == expected["prediction"]
+        # Single and batch inference can differ slightly in floating-point arithmetic.
+        assert 0 <= actual["churn_probability"] <= 1
+        assert actual["churn_probability"] == pytest.approx(
+            expected["churn_probability"], rel=0, abs=1e-9
+        )
 
 
 @pytest.mark.parametrize("payload", [
