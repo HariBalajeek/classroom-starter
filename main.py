@@ -4,7 +4,9 @@ import logging
 import os
 from pathlib import Path
 from typing import Literal
-
+from time import perf_counter
+from fastapi import Request
+import logging
 import joblib
 import pandas as pd
 from fastapi import FastAPI, HTTPException
@@ -53,7 +55,22 @@ app.add_middleware(
     allow_methods=["POST"],
     allow_headers=["Content-Type"],
 )
+logger = logging.getLogger("uvicorn.error")
 
+@app.middleware("http")
+async def measure(request: Request, call_next):
+    start = perf_counter()
+
+    response = await call_next(request)
+
+    logger.info(
+        "route=%s status=%s ms=%.1f",
+        request.url.path,
+        response.status_code,
+        (perf_counter() - start) * 1000
+    )
+
+    return response
 
 def infer(items: list[Features]) -> list[Prediction]:
     try:
